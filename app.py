@@ -1,4 +1,4 @@
-"""Step 15: Simple Streamlit application for predicting house prices.
+"""Streamlit application for predicting house selling prices.
 
 Run with:
     streamlit run app.py
@@ -6,15 +6,14 @@ Run with:
 
 from pathlib import Path
 import joblib
-import pandas as pd
 import streamlit as st
 
 from src.preprocessing import prepare_single_input
 
-# Path to the trained model saved in Step 14
+# Path to the existing trained Random Forest model artifact
 MODEL_PATH = Path(__file__).resolve().parent / "models" / "house_price_model.joblib"
 
-# Friendly display names for Ames, Iowa neighborhood codes
+# Human-readable labels for categorical feature codes
 NEIGHBORHOOD_LABELS = {
     "Blmngtn": "Blmngtn - Bloomington Heights",
     "Blueste": "Blueste - Bluestem",
@@ -54,8 +53,8 @@ GARAGE_TYPE_LABELS = {
 }
 
 CENTRAL_AIR_LABELS = {
-    "Y": "Yes (Central Air Included)",
-    "N": "No (No Central Air)",
+    "Y": "Yes",
+    "N": "No",
 }
 
 
@@ -67,24 +66,16 @@ def load_model_artifact():
 
 def main():
     st.set_page_config(
-        page_title="House Price Predictor",
+        page_title="House Price Prediction",
         page_icon="🏠",
         layout="centered",
     )
 
-    st.title("🏠 House Price Prediction App")
-    st.write(
-        "Enter the details of a house below to estimate its sale price in USD. "
-        "Predictions are powered by a Machine Learning model trained on the real "
-        "**Ames Housing Dataset** (1,460 houses)."
-    )
+    st.title("House Price Prediction")
+    st.write("Enter the house details below to estimate its selling price.")
 
-    # Make sure the trained model file exists before showing the prediction form
     if not MODEL_PATH.exists():
-        st.error(
-            "Model file not found at `models/house_price_model.joblib`. "
-            "Please run `python src/train_model.py` first to train and save the model."
-        )
+        st.error("Trained model file not found at models/house_price_model.joblib.")
         st.stop()
 
     artifact = load_model_artifact()
@@ -92,15 +83,7 @@ def main():
     feature_columns = artifact["feature_columns"]
     numeric_ranges = artifact["numeric_ranges"]
     categorical_options = artifact["categorical_options"]
-    median_price = artifact["median_sale_price"]
 
-    st.caption(
-        f"Active Model: **{artifact['model_name']}** | "
-        f"Training Houses: **{artifact['dataset_info']['train_rows']}** | "
-        f"Test Houses: **{artifact['dataset_info']['test_rows']}**"
-    )
-
-    # Batch all user inputs inside a form so the page only predicts on button click
     with st.form("house_prediction_form"):
         col1, col2 = st.columns(2)
 
@@ -128,7 +111,7 @@ def main():
                 step=50,
             )
             bedrooms = st.number_input(
-                "Bedrooms (Above Ground)",
+                "Bedrooms",
                 min_value=numeric_ranges["BedroomAbvGr"]["min"],
                 max_value=numeric_ranges["BedroomAbvGr"]["max"],
                 value=numeric_ranges["BedroomAbvGr"]["median"],
@@ -164,14 +147,22 @@ def main():
                 value=numeric_ranges["GarageCars"]["median"],
                 step=1,
             )
+            garage_options = categorical_options["GarageType"]
+            default_garage_idx = garage_options.index("Attchd") if "Attchd" in garage_options else 0
             garage_type = st.selectbox(
                 "Garage Type",
-                options=categorical_options["GarageType"],
+                options=garage_options,
+                index=default_garage_idx,
                 format_func=lambda code: GARAGE_TYPE_LABELS.get(code, code),
             )
+            neighborhood_options = categorical_options["Neighborhood"]
+            default_neighborhood_idx = (
+                neighborhood_options.index("CollgCr") if "CollgCr" in neighborhood_options else 0
+            )
             neighborhood = st.selectbox(
-                "Neighborhood (Location)",
-                options=categorical_options["Neighborhood"],
+                "Neighborhood",
+                options=neighborhood_options,
+                index=default_neighborhood_idx,
                 format_func=lambda code: NEIGHBORHOOD_LABELS.get(code, code),
             )
             central_air = st.selectbox(
@@ -201,28 +192,15 @@ def main():
             "CentralAir": central_air,
         }
 
-        # Convert the single input row into the exact 39 numerical columns expected by the model
+        # Apply the exact same one-hot encoding and column alignment used in training
         model_ready_input = prepare_single_input(user_input, feature_columns)
         predicted_price = float(model.predict(model_ready_input)[0])
-        difference_vs_median = predicted_price - median_price
 
-        sign = "+" if difference_vs_median >= 0 else "-"
-
-        st.divider()
-        st.subheader("Prediction Result")
-        st.metric(
-            label="Estimated House Sale Price",
-            value=f"${predicted_price:,.0f}",
-            delta=f"{sign}${abs(difference_vs_median):,.0f} vs dataset median (${median_price:,.0f})",
-        )
-
-    with st.expander("View Model Comparison Metrics (Test Set)"):
-        metrics_df = pd.DataFrame(artifact["metrics"])
-        st.dataframe(metrics_df, width="stretch", hide_index=True)
-        st.caption(
-            f"Best model selected based on lowest test error (MAE/RMSE) and highest R² score: "
-            f"**{artifact['model_name']}**."
-        )
+        with st.container(border=True):
+            st.metric(
+                label="Estimated Selling Price",
+                value=f"${predicted_price:,.0f}",
+            )
 
 
 if __name__ == "__main__":
