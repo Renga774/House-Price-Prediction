@@ -1,0 +1,4 @@
+Model,Train R2,Test MAE,Test RMSE,Test R2
+Random Forest Regressor,0.9777,18114.56,27882.6,0.8986
+Linear Regression,0.8141,22123.0,35851.86,0.8324
+Decision Tree Regressor,1.0,26034.57,40693.92,0.7841
