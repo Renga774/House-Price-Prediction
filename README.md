@@ -3,6 +3,11 @@
 An end-to-end, beginner-friendly Machine Learning project that predicts residential house sale prices (`SalePrice` in USD) using **real property sales data** from the **Ames Housing Dataset** (1,460 houses sold in Ames, Iowa). Built with clean, modular Python code, an exploratory Jupyter Notebook, automated evaluation artifacts, and an interactive Streamlit web application.
 
 ---
+## 🚀 Live Demo
+
+Try the deployed application here:
+
+[House Price Prediction – Live App](https://house-price-prediction-iwsaj9gfequymsb3u5ze66.streamlit.app/)
 
 ## 1. Project Overview
 
